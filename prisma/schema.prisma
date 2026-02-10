@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  username     String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  posts        Post[]
+  comments     Comment[]
+  postVotes    PostVote[]
+  commentVotes CommentVote[]
+  subscriptions Subscription[]
+  subreddits   Subreddit[]   @relation("SubredditCreator")
+}
+
+model Subreddit {
+  id          String         @id @default(cuid())
+  name        String         @unique
+  title       String
+  description String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  creatorId   String
+  creator     User           @relation("SubredditCreator", fields: [creatorId], references: [id])
+  posts       Post[]
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id          String     @id @default(cuid())
+  userId      String
+  subredditId String
+  createdAt   DateTime   @default(now())
+
+  user        User       @relation(fields: [userId], references: [id])
+  subreddit   Subreddit  @relation(fields: [subredditId], references: [id])
+
+  @@unique([userId, subredditId])
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  title       String
+  content     String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  authorId    String
+  subredditId String
+  author      User       @relation(fields: [authorId], references: [id])
+  subreddit   Subreddit  @relation(fields: [subredditId], references: [id])
+  comments    Comment[]
+  votes       PostVote[]
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  content   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  authorId  String
+  postId    String
+  parentId  String?
+
+  author    User      @relation(fields: [authorId], references: [id])
+  post      Post      @relation(fields: [postId], references: [id])
+  parent    Comment?  @relation("CommentThread", fields: [parentId], references: [id])
+  replies   Comment[] @relation("CommentThread")
+  votes     CommentVote[]
+}
+
+model PostVote {
+  id     String  @id @default(cuid())
+  value  Int
+  userId String
+  postId String
+
+  user   User    @relation(fields: [userId], references: [id])
+  post   Post    @relation(fields: [postId], references: [id])
+
+  @@unique([userId, postId])
+  @@index([postId])
+}
+
+model CommentVote {
+  id        String  @id @default(cuid())
+  value     Int
+  userId    String
+  commentId String
+
+  user      User    @relation(fields: [userId], references: [id])
+  comment   Comment @relation(fields: [commentId], references: [id])
+
+  @@unique([userId, commentId])
+  @@index([commentId])
+}

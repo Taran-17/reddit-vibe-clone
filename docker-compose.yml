@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16
+    container_name: reddit_vibe_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: reddit_vibe
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: reddit_vibe_app
+    ports:
+      - "3001:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/reddit_vibe?schema=public
+      JWT_SECRET: dev-secret-change-me
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: >
+      sh -c "npm run prisma:generate &&
+             npx prisma db push &&
+             npm run dev -- -H 0.0.0.0"
+
+volumes:
+  postgres_data:
